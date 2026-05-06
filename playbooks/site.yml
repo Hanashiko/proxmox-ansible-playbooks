@@ -1,0 +1,63 @@
+---
+# Застосовуємо базову роль до всіх VM
+- name: Base configuration for all VMs
+  hosts: proxmox_vms
+  gather_facts: true
+  become: true
+
+  roles:
+    - role: base
+      vars:
+        base_apt_upgrade: false
+
+# Окремий play для підготовки темплейта — тут робимо повний upgrade
+- name: Prepare template builder VM
+  hosts: template_builders
+  gather_facts: true
+  become: true
+
+  roles:
+    - role: base
+      vars:
+        base_apt_upgrade: true  # для темплейта хочемо свіжу систему
+
+  post_tasks:
+    - name: Clean apt cache
+      ansible.builtin.apt:
+        clean: true
+      become: true
+
+    - name: Remove SSH host keys (будуть регенеровані при першому старті клону)
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/ssh/ssh_host_rsa_key
+        - /etc/ssh/ssh_host_rsa_key.pub
+        - /etc/ssh/ssh_host_ecdsa_key
+        - /etc/ssh/ssh_host_ecdsa_key.pub
+        - /etc/ssh/ssh_host_ed25519_key
+        - /etc/ssh/ssh_host_ed25519_key.pub
+      become: true
+
+    - name: Truncate machine-id (буде згенерований новий при клонуванні)
+      ansible.builtin.copy:
+        content: ""
+        dest: /etc/machine-id
+        force: true
+      become: true
+
+    - name: Remove /var/lib/dbus/machine-id symlink target
+      ansible.builtin.file:
+        path: /var/lib/dbus/machine-id
+        state: absent
+      become: true
+
+    - name: Clear bash history
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /root/.bash_history
+        - "/home/{{ ansible_user }}/.bash_history"
+      become: true
