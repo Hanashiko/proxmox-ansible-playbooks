@@ -1,0 +1,17 @@
+---
+- name: Restart cron
+  ansible.builtin.systemd:
+    name: cron
+    state: restarted
+  become: true
+
+- name: Reboot if kernel upgraded
+  ansible.builtin.reboot:
+    reboot_timeout: 300
+    msg: "Reboot triggered by kernel upgrade"
+  become: true
+  # Handler спрацює тільки якщо apt_upgrade змінив kernel
+  when: >
+    apt_upgrade_result is defined and
+    apt_upgrade_result.changed and
+    'linux-image' in (apt_upgrade_result.stdout | default(''))

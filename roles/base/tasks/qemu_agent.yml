@@ -1,0 +1,30 @@
+---
+- name: Install qemu-guest-agent
+  ansible.builtin.apt:
+    name: "{{ qemu_agent_package }}"
+    state: present
+  become: true
+  when: qemu_agent_enabled | bool
+
+- name: Enable and start qemu-guest-agent service
+  ansible.builtin.systemd:
+    name: "{{ qemu_agent_service }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  become: true
+  when: qemu_agent_enabled | bool
+  register: qemu_agent_service_result
+
+- name: Verify qemu-guest-agent is running
+  ansible.builtin.systemd:
+    name: "{{ qemu_agent_service }}"
+  become: true
+  register: qemu_agent_status
+  failed_when: qemu_agent_status.status.ActiveState != "active"
+  when: qemu_agent_enabled | bool
+
+- name: Show qemu-guest-agent status
+  ansible.builtin.debug:
+    msg: "qemu-guest-agent: {{ qemu_agent_status.status.ActiveState }} (enabled: {{ qemu_agent_status.status.UnitFileState }})"
+  when: qemu_agent_enabled | bool

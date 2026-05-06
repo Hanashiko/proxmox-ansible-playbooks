@@ -1,0 +1,15 @@
+---
+- name: Validate OS family
+  ansible.builtin.assert:
+    that:
+      - ansible_os_family == "Debian"
+    fail_msg: "Роль підтримує тільки Debian-based дистрибутиви (Ubuntu, Debian)"
+    success_msg: "OS: {{ ansible_distribution }} {{ ansible_distribution_version }}"
+
+- name: Set timezone
+  community.general.timezone:
+    name: "{{ system_timezone }}"
+  notify: Restart cron
+
+- import_tasks: packages.yml
+- import_tasks: qemu_agent.yml

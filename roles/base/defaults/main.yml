@@ -1,0 +1,25 @@
+---
+# Пакети які завжди встановлюються
+base_packages:
+  - curl
+  - wget
+  - git
+  - vim
+  - htop
+  - net-tools
+  - ca-certificates
+  - gnupg
+  - lsb-release
+  - unzip
+  - bash-completion
+
+# QEMU agent
+qemu_agent_enabled: true
+qemu_agent_package: qemu-guest-agent
+qemu_agent_service: qemu-guest-agent
+
+# Системний timezone
+system_timezone: "Europe/Kiev"
+
+# Чи робити apt upgrade при першому запуску
+base_apt_upgrade: false
